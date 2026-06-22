@@ -857,6 +857,117 @@ describe('ComboBox', function () {
       expect(combobox).toHaveAttribute('aria-activedescendant', items[0].id);
     });
 
+    describe('scrollable menu keyboard navigation', function () {
+      let scrollIntoViewMock;
+      let clientHeightSpy;
+      let scrollHeightSpy;
+      let manyItems = [];
+      for (let i = 1; i <= 100; i++) {
+        manyItems.push({id: String(i), name: `Item ${i}`});
+      }
+
+      beforeAll(function () {
+        scrollIntoViewMock = window.HTMLElement.prototype.scrollIntoView;
+        delete window.HTMLElement.prototype.scrollIntoView;
+      });
+
+      afterAll(function () {
+        window.HTMLElement.prototype.scrollIntoView = scrollIntoViewMock;
+      });
+
+      beforeEach(function () {
+        let maxHeight = 200;
+        clientHeightSpy = jest
+          .spyOn(window.HTMLElement.prototype, 'clientHeight', 'get')
+          .mockImplementation(function () {
+            if (this.getAttribute('role') === 'listbox') {
+              return maxHeight;
+            }
+
+            return 1000;
+          });
+        scrollHeightSpy = jest
+          .spyOn(window.HTMLElement.prototype, 'scrollHeight', 'get')
+          .mockImplementation(function () {
+            if (this.getAttribute('role') === 'listbox') {
+              return 4800;
+            }
+
+            return 48;
+          });
+        document.documentElement.scrollTop = 100;
+        document.documentElement.scrollLeft = 0;
+      });
+
+      afterEach(function () {
+        clientHeightSpy.mockRestore();
+        scrollHeightSpy.mockRestore();
+      });
+
+      function renderScrollableComboBox() {
+        return render(
+          <Provider theme={theme}>
+            <ComboBox {...defaultProps} defaultItems={manyItems}>
+              {item => <Item key={item.id}>{item.name}</Item>}
+            </ComboBox>
+          </Provider>
+        );
+      }
+
+      it('keeps the menu open when arrowing past the last visible item', async function () {
+        let {getByRole} = renderScrollableComboBox();
+
+        let button = getByRole('button');
+        let combobox = getByRole('combobox');
+        await user.click(button);
+        act(() => {
+          jest.runAllTimers();
+        });
+
+        let listbox = getByRole('listbox');
+        let items = within(listbox).getAllByRole('option');
+        expect(items.length).toBeGreaterThan(1);
+
+        for (let i = 0; i < 15; i++) {
+          await user.keyboard('{ArrowDown}');
+          act(() => {
+            jest.runAllTimers();
+          });
+        }
+
+        expect(listbox).toBeVisible();
+        expect(button).toHaveAttribute('aria-expanded', 'true');
+        expect(combobox).toHaveAttribute('aria-expanded', 'true');
+        expect(combobox).toHaveAttribute('aria-activedescendant');
+      });
+
+      it('does not scroll the document when arrowing past the last visible item', async function () {
+        let {getByRole} = renderScrollableComboBox();
+
+        let button = getByRole('button');
+        let combobox = getByRole('combobox');
+        await user.click(button);
+        act(() => {
+          jest.runAllTimers();
+        });
+
+        let initialScrollTop = document.documentElement.scrollTop;
+        let initialScrollLeft = document.documentElement.scrollLeft;
+
+        for (let i = 0; i < 15; i++) {
+          await user.keyboard('{ArrowDown}');
+          act(() => {
+            jest.runAllTimers();
+          });
+        }
+
+        expect(document.documentElement.scrollTop).toBe(initialScrollTop);
+        expect(document.documentElement.scrollLeft).toBe(initialScrollLeft);
+        expect(button).toHaveAttribute('aria-expanded', 'true');
+        expect(combobox).toHaveAttribute('aria-expanded', 'true');
+      });
+    });
+
     it('allows the user to select an item via Enter', async function () {
       let {getByRole, queryByRole} = renderComboBox();
 

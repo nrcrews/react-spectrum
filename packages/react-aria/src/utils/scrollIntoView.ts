@@ -147,7 +147,10 @@ export function scrollIntoViewport(
   if (targetElement && targetElement.isConnected) {
     let root = document.scrollingElement || document.documentElement;
     let isScrollPrevented = window.getComputedStyle(root).overflow === 'hidden';
-    if (!isScrollPrevented) {
+    // When a containing element is provided (e.g. a listbox inside a popover), scroll its scroll
+    // parents instead of calling native scrollIntoView, which can scroll the document and close overlays.
+    let shouldUseScrollParents = isScrollPrevented || containingElement != null;
+    if (!shouldUseScrollParents) {
       let {left: originalLeft, top: originalTop} = targetElement.getBoundingClientRect();
 
       // use scrollIntoView({block: 'nearest'}) instead of .focus to check if the element is fully in view or not since .focus()
