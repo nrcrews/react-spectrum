@@ -1,0 +1,39 @@
+---
+description: Jest and Testing Library conventions for this repo
+globs: "**/*.test.{js,jsx,ts,tsx}"
+alwaysApply: false
+---
+
+# Testing
+
+Use **Jest** + **React Testing Library**. Jest match pattern: `**/packages/**/*.test.[tj]s?(x)`.
+
+## What to test
+
+- **Props** — anything changed by a prop (render assertions).
+- **Events** — user interactions and callbacks.
+- **Accessibility** — roles, labels, keyboard where relevant.
+
+## Where tests live
+
+Tests are often centralized, not next to the component:
+
+- `packages/@adobe/react-spectrum/test/<component>/`
+- `packages/react-aria-components/test/`
+- `packages/@react-spectrum/s2/test/`
+
+Search for existing tests before adding new files.
+
+## Running tests
+
+```bash
+yarn jest packages/react-aria-components/test/Button.test.js
+yarn test:ssr   # SSR-specific
+```
+
+## Guidelines
+
+- Match existing test helpers and render patterns in the same test directory.
+- Avoid trivial assertions; test real behavior.
+- Only add tests when requested or when they meaningfully cover new behavior.
+- CI runs `yarn lint` and `yarn test` — ensure both pass before proposing a PR.

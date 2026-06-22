@@ -1,0 +1,39 @@
+---
+description: React Spectrum monorepo overview, toolchain, and standard commands
+alwaysApply: true
+---
+
+# React Spectrum Monorepo
+
+Adobe open-source UI libraries: React Spectrum (v1 + S2), React Aria, React Aria Components, React Stately, Internationalized, and icons. No backend — everything runs locally.
+
+## Toolchain (critical)
+
+- **Node 24** is mandatory (Parcel/`sharp` segfault on other versions). Use `nvm use 24` if `node --version` is wrong.
+- **Yarn 4** (Berry) only — never npm or Yarn 1.
+- Setup: `yarn install` from repo root (runs `patch-package && yarn build:icons` postinstall).
+
+## Standard commands (repo root)
+
+| Task | Command |
+|------|---------|
+| Lint + types | `yarn lint` |
+| Unit tests | `yarn test` — scope: `yarn jest packages/react-aria-components/test/Button.test.js` |
+| SSR tests | `yarn test:ssr` |
+| Storybook (v1) | `yarn start` → http://localhost:9003 |
+| Storybook (S2) | `yarn start:s2` → http://localhost:6006 |
+| Docs | `yarn start:s2-docs` → http://localhost:1234 |
+| Browser tests | `yarn test:browser` (needs `yarn playwright install`) |
+
+## Gotchas
+
+- Tests are often **not co-located** with component packages; check `packages/@adobe/react-spectrum/test/` and `packages/react-aria-components/test/`.
+- Generated icon files under `packages/@spectrum-icons/**/src/*` are gitignored after install.
+- Stale build cache: `make clean_all && yarn` or delete `.parcel-cache` if Storybook fails with missing exports.
+- `yarn build` may emit benign TS type warnings; it should still complete.
+
+## Scope discipline
+
+- Minimize diff scope; match existing patterns in the touched package.
+- Do not commit unless explicitly asked.
+- Update docs and Storybook when changing public component behavior.

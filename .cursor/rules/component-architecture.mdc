@@ -1,0 +1,39 @@
+---
+description: Three-layer component architecture for packages
+globs: packages/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Component Architecture
+
+Each component splits across three layers (see `rfcs/2019-v3-architecture.md`):
+
+| Layer | Package prefix | Responsibility |
+|-------|----------------|----------------|
+| State | `@react-stately/*` | Controlled/uncontrolled state, collections, selection |
+| Behavior | `@react-aria/*`, `react-aria/*` | ARIA, keyboard, focus, i18n, events |
+| Presentation | `@react-spectrum/*`, `@adobe/react-spectrum`, `react-aria-components` | DOM structure, styling, render props |
+
+## Where to change what
+
+- **Accessibility / keyboard / events** → React Aria hooks, not styled components.
+- **Selection / value state** → React Stately hooks.
+- **Visual styling / Spectrum look** → `@react-spectrum/*` or S2 (`packages/@react-spectrum/s2/`).
+- **Unstyled composable UI** → `react-aria-components` (uses `useRenderProps`, data attributes like `data-pressed`).
+
+## Conventions
+
+- Include the Adobe Apache 2.0 copyright header on new source files.
+- Shared prop types live in `@react-types/*`.
+- S2 uses style **macros** (`import {style} from '../style' with {type: 'macro'}`) — do not convert to plain CSS-in-JS without reason.
+- Prefer extending existing hooks/components over duplicating behavior.
+- `@react-aria/*` packages often re-export from the umbrella `react-aria` package.
+
+## Package layout
+
+```
+packages/@react-aria/<component>/src/
+packages/@react-stately/<component>/src/
+packages/@react-spectrum/<component>/src/
+packages/react-aria-components/src/<Component>.tsx
+```

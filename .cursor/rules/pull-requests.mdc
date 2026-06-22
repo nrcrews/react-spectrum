@@ -1,0 +1,27 @@
+---
+description: PR and contribution expectations for React Spectrum
+alwaysApply: false
+---
+
+# Pull Requests
+
+Follow `CONTRIBUTING.md`. Significant changes may need an RFC in `rfcs/` first.
+
+## Before opening a PR
+
+- [ ] `yarn lint` passes
+- [ ] Relevant `yarn jest <path>` tests pass
+- [ ] Storybook story added/updated for visual states
+- [ ] Documentation updated for API/behavior changes
+- [ ] Issue referenced in PR description
+
+## Code review norms
+
+- Keep diffs focused — one concern per PR when possible.
+- Follow existing naming, imports, and file structure in the touched package.
+- Do not add unrelated refactors or drive-by fixes.
+- Adobe CLA required for external contributors.
+
+## Releases
+
+Published packages use Lerna (`yarn release`). Do not bump versions unless explicitly part of the task.

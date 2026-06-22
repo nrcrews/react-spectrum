@@ -1,0 +1,33 @@
+---
+description: Storybook stories and documentation conventions
+globs: "**/*.{stories.tsx,stories.ts,mdx}"
+alwaysApply: false
+---
+
+# Storybook & Documentation
+
+Storybook is the primary way to develop and visually review components.
+
+## Story locations
+
+| Library | Stories path |
+|---------|--------------|
+| React Spectrum v1 | `packages/@adobe/react-spectrum/stories/` and `chromatic/` |
+| Spectrum 2 | `packages/@react-spectrum/s2/stories/` and `s2/chromatic/` |
+| React Aria Components | `packages/react-aria-components/stories/` |
+
+Write a story for **each visual state** a component can be in (prop variants, disabled, error, RTL, etc.).
+
+## Docs
+
+- Per-component docs: `docs/` folder inside the component package.
+- Site pages: `packages/dev/docs/`.
+- Update docs when changing public API or behavior.
+
+## Dev servers
+
+- v1 Storybook: `yarn start` → :9003
+- S2 Storybook: `yarn start:s2` → :6006
+- Docs site: `yarn start:s2-docs` → :1234
+
+Chromatic stories under `chromatic/` and `chromatic-fc/` are used for visual regression — mirror important states there when adding S2/v1 visual coverage.
