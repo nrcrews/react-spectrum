@@ -222,4 +222,234 @@ describe('useComboBox', function () {
       expect(buttonProps.isDisabled).toBeTruthy();
     }
   );
+
+  describe('keyboard navigation in scrollable popover', function () {
+    let scrollIntoViewSpy;
+    let originalScrollTop;
+
+    beforeEach(() => {
+      scrollIntoViewSpy = jest.fn();
+      window.HTMLElement.prototype.scrollIntoView = scrollIntoViewSpy;
+      originalScrollTop = document.documentElement.scrollTop;
+      document.documentElement.scrollTop = 0;
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      document.documentElement.scrollTop = originalScrollTop;
+    });
+
+    it('should keep dropdown open when navigating past last visible item in scrollable list', function () {
+      let items = Array.from({length: 20}, (_, i) => ({
+        id: i + 1,
+        name: `Item ${i + 1}`
+      }));
+
+      let scrollableProps = {
+        ...props,
+        items,
+        children: item => <Item key={item.id}>{item.name}</Item>
+      };
+
+      let {result: state} = renderHook(propsArg => useComboBoxState(propsArg), {
+        initialProps: scrollableProps
+      });
+
+      act(() => {
+        state.current.open('first', 'manual');
+      });
+
+      let {result, rerender} = renderHook(propsArg => useComboBox(propsArg, state.current), {
+        initialProps: scrollableProps
+      });
+
+      expect(state.current.isOpen).toBe(true);
+      let {inputProps} = result.current;
+      expect(inputProps['aria-expanded']).toBe(true);
+
+      // Navigate down through multiple items
+      for (let i = 0; i < 15; i++) {
+        act(() => {
+          state.current.selectionManager.setFocusedKey((i + 1).toString());
+        });
+        rerender(scrollableProps);
+      }
+
+      // Verify dropdown is still open after navigating past visible items
+      expect(state.current.isOpen).toBe(true);
+      expect(result.current.inputProps['aria-expanded']).toBe(true);
+    });
+
+    it('should not change document scrollTop when navigating through scrollable list', function () {
+      let items = Array.from({length: 20}, (_, i) => ({
+        id: i + 1,
+        name: `Item ${i + 1}`
+      }));
+
+      let scrollableProps = {
+        ...props,
+        items,
+        children: item => <Item key={item.id}>{item.name}</Item>
+      };
+
+      let {result: state} = renderHook(propsArg => useComboBoxState(propsArg), {
+        initialProps: scrollableProps
+      });
+
+      act(() => {
+        state.current.open('first', 'manual');
+      });
+
+      let {result, rerender} = renderHook(propsArg => useComboBox(propsArg, state.current), {
+        initialProps: scrollableProps
+      });
+
+      let initialScrollTop = document.documentElement.scrollTop;
+      let initialWindowScrollY = window.scrollY;
+
+      // Navigate through items
+      for (let i = 0; i < 10; i++) {
+        act(() => {
+          state.current.selectionManager.setFocusedKey((i + 1).toString());
+        });
+        rerender(scrollableProps);
+      }
+
+      // Verify document scroll position hasn't changed
+      expect(document.documentElement.scrollTop).toBe(initialScrollTop);
+      expect(window.scrollY).toBe(initialWindowScrollY);
+    });
+
+    it('should maintain aria-expanded=true when arrow keying beyond visible items', function () {
+      let items = Array.from({length: 15}, (_, i) => ({
+        id: i + 1,
+        name: `Option ${i + 1}`
+      }));
+
+      let scrollableProps = {
+        ...props,
+        items,
+        children: item => <Item key={item.id}>{item.name}</Item>
+      };
+
+      let {result: state} = renderHook(propsArg => useComboBoxState(propsArg), {
+        initialProps: scrollableProps
+      });
+
+      act(() => {
+        state.current.open('first', 'manual');
+      });
+
+      let {result, rerender} = renderHook(propsArg => useComboBox(propsArg, state.current), {
+        initialProps: scrollableProps
+      });
+
+      // Start from first item
+      act(() => {
+        state.current.selectionManager.setFocusedKey('1');
+      });
+      rerender(scrollableProps);
+
+      expect(result.current.inputProps['aria-expanded']).toBe(true);
+      expect(state.current.isOpen).toBe(true);
+
+      // Navigate to middle items
+      act(() => {
+        state.current.selectionManager.setFocusedKey('8');
+      });
+      rerender(scrollableProps);
+
+      expect(result.current.inputProps['aria-expanded']).toBe(true);
+      expect(state.current.isOpen).toBe(true);
+
+      // Navigate to last items
+      act(() => {
+        state.current.selectionManager.setFocusedKey('15');
+      });
+      rerender(scrollableProps);
+
+      expect(result.current.inputProps['aria-expanded']).toBe(true);
+      expect(state.current.isOpen).toBe(true);
+    });
+
+    it('should keep aria-controls set during keyboard navigation in scrollable list', function () {
+      let items = Array.from({length: 25}, (_, i) => ({
+        id: i + 1,
+        name: `Item ${i + 1}`
+      }));
+
+      let scrollableProps = {
+        ...props,
+        items,
+        children: item => <Item key={item.id}>{item.name}</Item>
+      };
+
+      let {result: state} = renderHook(propsArg => useComboBoxState(propsArg), {
+        initialProps: scrollableProps
+      });
+
+      let {result, rerender} = renderHook(propsArg => useComboBox(propsArg, state.current), {
+        initialProps: scrollableProps
+      });
+
+      let listBoxId = result.current.listBoxProps.id;
+
+      act(() => {
+        state.current.open('first', 'manual');
+      });
+      rerender(scrollableProps);
+
+      expect(result.current.inputProps['aria-controls']).toBe(listBoxId);
+
+      // Navigate through many items
+      for (let i = 1; i <= 20; i++) {
+        act(() => {
+          state.current.selectionManager.setFocusedKey(i.toString());
+        });
+        rerender(scrollableProps);
+        expect(result.current.inputProps['aria-controls']).toBe(listBoxId);
+      }
+    });
+
+    it('should update aria-activedescendant correctly while navigating scrollable list', function () {
+      let items = Array.from({length: 30}, (_, i) => ({
+        id: i + 1,
+        name: `Entry ${i + 1}`
+      }));
+
+      let scrollableProps = {
+        ...props,
+        items,
+        children: item => <Item key={item.id}>{item.name}</Item>
+      };
+
+      let {result: state} = renderHook(propsArg => useComboBoxState(propsArg), {
+        initialProps: scrollableProps
+      });
+
+      act(() => {
+        state.current.open('first', 'manual');
+      });
+
+      let {result, rerender} = renderHook(propsArg => useComboBox(propsArg, state.current), {
+        initialProps: scrollableProps
+      });
+
+      let listBoxId = result.current.listBoxProps.id;
+
+      // Navigate to various items in the scrollable list
+      let testKeys = ['1', '5', '10', '15', '20', '25', '30'];
+
+      for (let key of testKeys) {
+        act(() => {
+          state.current.selectionManager.setFocusedKey(key);
+        });
+        rerender(scrollableProps);
+
+        let expectedId = `${listBoxId}-option-${key}`;
+        expect(result.current.inputProps['aria-activedescendant']).toBe(expectedId);
+        expect(state.current.isOpen).toBe(true);
+      }
+    });
+  });
 });

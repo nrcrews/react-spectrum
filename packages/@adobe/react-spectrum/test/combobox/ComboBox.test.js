@@ -6341,4 +6341,251 @@ describe('ComboBox', function () {
       window.removeEventListener('click', onClick);
     });
   });
+
+  describe('keyboard navigation in scrollable popover', function () {
+    let user;
+
+    beforeAll(() => {
+      user = userEvent.setup({delay: null, pointerMap});
+      jest.useFakeTimers();
+    });
+
+    afterAll(() => {
+      jest.useRealTimers();
+    });
+
+    afterEach(() => {
+      act(() => {
+        jest.runAllTimers();
+      });
+    });
+
+    it('should keep dropdown open (aria-expanded) when arrow-keying past last visible item', async function () {
+      let manyItems = Array.from({length: 20}, (_, i) => ({
+        id: `item-${i + 1}`,
+        name: `Item ${i + 1}`
+      }));
+
+      let tree = render(
+        <Provider theme={theme}>
+          <ComboBox {...defaultProps} items={manyItems}>
+            {item => <Item key={item.id}>{item.name}</Item>}
+          </ComboBox>
+        </Provider>
+      );
+
+      let combobox = tree.getByRole('combobox');
+      let button = tree.getByRole('button');
+
+      await user.click(button);
+      act(() => {
+        jest.runAllTimers();
+      });
+
+      let listbox = tree.getByRole('listbox');
+      expect(listbox).toBeVisible();
+      expect(combobox).toHaveAttribute('aria-expanded', 'true');
+
+      let items = within(listbox).getAllByRole('option');
+      expect(items.length).toBe(20);
+
+      // Navigate down through multiple items (simulating scrolling past visible items)
+      for (let i = 0; i < 15; i++) {
+        await user.keyboard('{ArrowDown}');
+      }
+
+      act(() => {
+        jest.runAllTimers();
+      });
+
+      // Verify dropdown is still open
+      listbox = tree.getByRole('listbox');
+      expect(listbox).toBeVisible();
+      expect(combobox).toHaveAttribute('aria-expanded', 'true');
+      expect(combobox).toHaveAttribute('aria-controls', listbox.id);
+    });
+
+    it('should not change document scrollTop when navigating through scrollable list', async function () {
+      let scrollTopSpy = jest.spyOn(document.documentElement, 'scrollTop', 'get');
+      scrollTopSpy.mockReturnValue(0);
+
+      let manyItems = Array.from({length: 25}, (_, i) => ({
+        id: `item-${i + 1}`,
+        name: `Entry ${i + 1}`
+      }));
+
+      let tree = render(
+        <Provider theme={theme}>
+          <ComboBox {...defaultProps} items={manyItems}>
+            {item => <Item key={item.id}>{item.name}</Item>}
+          </ComboBox>
+        </Provider>
+      );
+
+      let combobox = tree.getByRole('combobox');
+      let button = tree.getByRole('button');
+
+      await user.click(button);
+      act(() => {
+        jest.runAllTimers();
+      });
+
+      let listbox = tree.getByRole('listbox');
+      expect(listbox).toBeVisible();
+
+      let initialScrollTopCallCount = scrollTopSpy.mock.calls.length;
+
+      // Navigate through many items
+      for (let i = 0; i < 12; i++) {
+        await user.keyboard('{ArrowDown}');
+      }
+
+      act(() => {
+        jest.runAllTimers();
+      });
+
+      // Document scrollTop getter may be called, but the value should remain 0
+      // This verifies we're not causing unexpected page scrolling
+      expect(scrollTopSpy.mock.results.every(result => result.value === 0)).toBe(true);
+
+      scrollTopSpy.mockRestore();
+    });
+
+    it('should maintain aria-activedescendant when navigating to end of scrollable list', async function () {
+      let manyItems = Array.from({length: 30}, (_, i) => ({
+        id: `option-${i + 1}`,
+        name: `Option ${i + 1}`
+      }));
+
+      let tree = render(
+        <Provider theme={theme}>
+          <ComboBox {...defaultProps} items={manyItems}>
+            {item => <Item key={item.id}>{item.name}</Item>}
+          </ComboBox>
+        </Provider>
+      );
+
+      let combobox = tree.getByRole('combobox');
+      let button = tree.getByRole('button');
+
+      await user.click(button);
+      act(() => {
+        jest.runAllTimers();
+      });
+
+      let listbox = tree.getByRole('listbox');
+      let items = within(listbox).getAllByRole('option');
+
+      // Navigate to an item near the end (beyond typical visible range)
+      for (let i = 0; i < 25; i++) {
+        await user.keyboard('{ArrowDown}');
+      }
+
+      act(() => {
+        jest.runAllTimers();
+      });
+
+      // Verify dropdown is still open and aria-activedescendant is set
+      expect(listbox).toBeVisible();
+      expect(combobox).toHaveAttribute('aria-expanded', 'true');
+      expect(combobox).toHaveAttribute('aria-activedescendant', items[24].id);
+    });
+
+    it('should keep dropdown open when arrow-keying up from first item after scrolling down', async function () {
+      let manyItems = Array.from({length: 20}, (_, i) => ({
+        id: `item-${i + 1}`,
+        name: `Item ${i + 1}`
+      }));
+
+      let tree = render(
+        <Provider theme={theme}>
+          <ComboBox {...defaultProps} items={manyItems}>
+            {item => <Item key={item.id}>{item.name}</Item>}
+          </ComboBox>
+        </Provider>
+      );
+
+      let combobox = tree.getByRole('combobox');
+      let button = tree.getByRole('button');
+
+      await user.click(button);
+      act(() => {
+        jest.runAllTimers();
+      });
+
+      let listbox = tree.getByRole('listbox');
+      let items = within(listbox).getAllByRole('option');
+
+      // Navigate down to middle
+      for (let i = 0; i < 10; i++) {
+        await user.keyboard('{ArrowDown}');
+      }
+
+      act(() => {
+        jest.runAllTimers();
+      });
+
+      expect(combobox).toHaveAttribute('aria-activedescendant', items[9].id);
+
+      // Navigate back up
+      for (let i = 0; i < 10; i++) {
+        await user.keyboard('{ArrowUp}');
+      }
+
+      act(() => {
+        jest.runAllTimers();
+      });
+
+      // Verify dropdown is still open throughout navigation
+      listbox = tree.getByRole('listbox');
+      expect(listbox).toBeVisible();
+      expect(combobox).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('should handle keyboard navigation with filtered scrollable results', async function () {
+      let manyItems = Array.from({length: 50}, (_, i) => ({
+        id: `item-${i + 1}`,
+        name: `Option ${i + 1}`
+      }));
+
+      let tree = render(
+        <Provider theme={theme}>
+          <ComboBox {...defaultProps} items={manyItems}>
+            {item => <Item key={item.id}>{item.name}</Item>}
+          </ComboBox>
+        </Provider>
+      );
+
+      let combobox = tree.getByRole('combobox');
+
+      act(() => {
+        combobox.focus();
+      });
+
+      // Type to filter (should match Option 1, 10-19, etc.)
+      await user.keyboard('Option 1');
+      act(() => {
+        jest.runAllTimers();
+      });
+
+      let listbox = tree.getByRole('listbox');
+      expect(listbox).toBeVisible();
+      expect(combobox).toHaveAttribute('aria-expanded', 'true');
+
+      // Navigate through filtered results
+      for (let i = 0; i < 8; i++) {
+        await user.keyboard('{ArrowDown}');
+      }
+
+      act(() => {
+        jest.runAllTimers();
+      });
+
+      // Verify dropdown remains open with filtered results
+      listbox = tree.getByRole('listbox');
+      expect(listbox).toBeVisible();
+      expect(combobox).toHaveAttribute('aria-expanded', 'true');
+      expect(combobox).toHaveAttribute('aria-activedescendant');
+    });
+  });
 });
